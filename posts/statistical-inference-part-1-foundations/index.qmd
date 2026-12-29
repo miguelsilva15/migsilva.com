@@ -609,4 +609,4 @@ It means at most $1/k^2$ of the probability can be more than $k$ standard deviat
 
 **Builds on:** ch. 2, ch. 3 · **Used in:** ch. 5 (a sample is $n$ random variables), ch. 7 (Rao–Blackwell is a conditional expectation), ch. 11 (bivariate normal model and the variance split)
 
-*Next: a random sample is a special case,* $n$ variables that are independent and all come from the same distribution. How do their mean and variance behave?
+*[Next](../statistical-inference-part-2-sample-to-estimate/index.qmd): a random sample is a special case,* $n$ variables that are independent and all come from the same distribution. How do their mean and variance behave?

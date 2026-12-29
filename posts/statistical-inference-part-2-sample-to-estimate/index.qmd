@@ -1,0 +1,326 @@
+---
+title: "Statistical Inference, Part 2: From Sample to Estimate (Chapters 5–7)"
+description: "Random samples and the CLT, sufficiency and likelihood, and how to find and evaluate estimators: from the data to a number for θ, following Casella & Berger."
+date: 2026-12-29
+categories: [statistical inference]
+---
+
+Part 2 of 4 of my summary of *Statistical Inference* by George Casella and Roger L. Berger (2nd edition). It covers chapters 5–7, from a random sample to an estimate. [Part 1](../statistical-inference-part-1-foundations/index.qmd) covered the probability foundations (chapters 1–4), and the format and notation are the same. For the big picture and how the series works, start with the [intro page](../statistical-inference-intro/index.qmd).
+
+**Where we are:** Probability (1–4) → **from population to sample (5)** → **reducing the data (6)** → **estimating (7)** → testing (8) → intervals (9) → large samples (10) → models (11–12)
+
+---
+
+## 5. Properties of a Random Sample
+
+*Main question: if we take $n$ independent draws from a population, how do summaries like the sample mean behave?*
+
+### Random samples
+
+$X_1, \ldots, X_n$ is a random sample from $f(x \mid \theta)$ if the variables are mutually independent and identically distributed (iid). So the joint pdf factorizes:
+
+$$
+f(x_1, \ldots, x_n \mid \theta) = f(x_1 \mid \theta) \cdots f(x_n \mid \theta) = \prod_{i=1}^{n} f(x_i \mid \theta)
+$$
+
+This is the model for **sampling with replacement** (or from an infinite population): any value chosen at any stage is "replaced" and available to be picked again.
+
+In **sampling without replacement** from a finite population of $N$ values, each one has probability $1/N$ of being chosen first. After one is taken, each of the remaining $N - 1$ has probability $1/(N-1)$, and so on. Sampled like this, the $X_i$ are not independent, although if $N$ is much bigger than $n$ they almost are.
+
+### Sample mean and sample variance
+
+$$
+\bar X = \frac{1}{n}\sum_{i=1}^{n} X_i, \qquad S^2 = \frac{1}{n-1}\sum_{i=1}^{n} (X_i - \bar X)^2
+$$
+
+If the population has mean $\mu$ and variance $\sigma^2$:
+
+$$
+E \bar X = \mu, \qquad \operatorname{Var} \bar X = \frac{\sigma^2}{n}, \qquad E S^2 = \sigma^2
+$$
+
+So the sample mean is centered at the population mean, and its spread shrinks like $\sigma / \sqrt{n}$, the **standard error**. The $n - 1$ in $S^2$ is what makes it unbiased: we already used the data once to compute $\bar X$, so we lose one degree of freedom.
+
+### Sampling from the normal
+
+If the $X_i$ are iid $N(\mu, \sigma^2)$, we know the exact distributions:
+
+$$
+\bar X \sim N\left(\mu, \frac{\sigma^2}{n}\right), \qquad \frac{(n-1)\,S^2}{\sigma^2} \sim \chi^2_{n-1}, \qquad \bar X \text{ and } S^2 \text{ are independent}
+$$
+
+**Chi-squared.** $\chi^2_p$ is the sum of $p$ squared independent $N(0, 1)$. It's a gamma with $\alpha = p/2$ and $\beta = 2$.
+
+**Student's t.** We usually don't know $\sigma$, so we replace it with $S$:
+
+$$
+T = \frac{\bar X - \mu}{S / \sqrt{n}} \sim t_{n-1}
+$$
+
+In general $t_\nu = Z / \sqrt{V / \nu}$, with $Z \sim N(0, 1)$ and $V \sim \chi^2_\nu$ independent. It looks like a normal with fatter tails, because estimating $\sigma$ adds uncertainty. With $\nu = 1$ it's the Cauchy, and as $\nu \to \infty$ it becomes the normal.
+
+**Snedecor's F.** To compare the variances of two independent normal samples, of sizes $n$ and $m$:
+
+$$
+F = \frac{S_X^2 / \sigma_X^2}{S_Y^2 / \sigma_Y^2} \sim F_{n-1,\, m-1}
+$$
+
+In general $F_{p,q} = (U/p) / (V/q)$, with $U \sim \chi^2_p$ and $V \sim \chi^2_q$ independent.
+
+### Order statistics
+
+Sort the sample: $X_{(1)} \le X_{(2)} \le \cdots \le X_{(n)}$. The minimum, the maximum, the median and the range are all order statistics. They show up in robust estimation (the median) and in models like $\text{Uniform}(0, \theta)$, where the best information about $\theta$ is the maximum.
+
+### Convergence
+
+What happens to $\bar X$ when $n \to \infty$? There are three ways a sequence of random variables can converge:
+
+- **In probability:** $X_n \to X$ if $P(\lvert X_n - X \rvert \ge \varepsilon) \to 0$ for every $\varepsilon > 0$.
+- **Almost surely:** $P(\lim_n X_n = X) = 1$. Stronger.
+- **In distribution:** the CDFs converge, $F_{X_n}(x) \to F_X(x)$ at every point where $F_X$ is continuous. Weaker. We write $X_n \xrightarrow{d} X$.
+
+**Weak Law of Large Numbers (WLLN).** Under general conditions, the sample mean approaches the population mean as $n \to \infty$:
+
+$$
+\lim_{n \to \infty} P\big(\lvert \bar X_n - \mu \rvert < \varepsilon\big) = 1 \quad \text{for every } \varepsilon > 0
+$$
+
+It follows from Chebyshev (chapter 4) and $\operatorname{Var} \bar X = \sigma^2 / n$. The strong law says the same, almost surely.
+
+**Central Limit Theorem (CLT).** The distribution of sample means tends to be normal, whatever the population looks like, as long as $\sigma^2 < \infty$:
+
+$$
+\frac{\sqrt{n}\,(\bar X_n - \mu)}{\sigma} \xrightarrow{d} N(0, 1)
+$$
+
+This is why the normal shows up everywhere, even when the data aren't normal at all.
+
+**Slutsky's theorem.** If $X_n \xrightarrow{d} X$ and $Y_n \to a$ in probability, then $X_n Y_n \xrightarrow{d} aX$ and $X_n + Y_n \xrightarrow{d} X + a$. In practice: you can replace $\sigma$ by $S$ in the CLT and the limit is still $N(0, 1)$.
+
+---
+
+**Builds on:** ch. 3 (normal, gamma), ch. 4 (independence, transformations, Chebyshev) · **Used in:** ch. 6 (independence of $\bar X$ and $S^2$ via Basu), ch. 8–9 (z, t and F tests and intervals), ch. 10 (convergence, CLT, Slutsky), ch. 11 (F test and t intervals)
+
+*Next: a sample has $n$ numbers, but maybe we don't need all of them to learn about $\theta$. How much can we compress the data?*
+
+---
+
+## 6. Principles of Data Reduction
+
+*Main question: how much can we compress the data without losing information about $\theta$?*
+
+When we have a sample $X_1, \ldots, X_n$, we usually don't want to carry all the numbers around, so we summarize them with a statistic $T(\mathbf{X})$. The problem is knowing which summaries we can use without losing anything important about $\theta$.
+
+### Sufficient statistics
+
+A summary of the data that keeps all the information about a parameter. Formally, $T(\mathbf{X})$ is **sufficient** for $\theta$ if the distribution of the sample given $T(\mathbf{X})$ does not depend on $\theta$.
+
+In other words, once you know $T$, the rest of the data doesn't tell you anything new about $\theta$.
+
+E.g. the number of 1s in a Bernoulli sample. For a normal with $\mu$ and $\sigma^2$ unknown, it would be
+
+$$
+\left(\bar X,\ \sum_{i=1}^{n} (X_i - \bar X)^2\right)
+$$
+
+In that case a pair is necessary, because we have two parameters.
+
+#### Factorization theorem
+
+Checking the definition directly is painful, because you have to compute conditional distributions. The factorization theorem is the easy way: $T$ is sufficient if and only if you can write the joint pdf or pmf as
+
+$$
+f(\mathbf{x} \mid \theta) = g\big(T(\mathbf{x}) \mid \theta\big)\, h(\mathbf{x})
+$$
+
+Basically, $\theta$ only touches the data through $T$. For example, for the Bernoulli sample:
+
+$$
+f(\mathbf{x} \mid p) = p^{\sum x_i}(1-p)^{\,n - \sum x_i}
+$$
+
+It only depends on the data through $\sum x_i$, and $h(\mathbf{x}) = 1$.
+
+**Exponential families.** If the sample comes from the exponential family of chapter 3, $p(x \mid \theta) = \frac{1}{Z(\theta)}\, h(x) \exp\big(t(x) \cdot \theta\big)$, the joint density factorizes like this:
+
+$$
+\prod_{i=1}^{n} p(x_i \mid \theta) = \underbrace{Z(\theta)^{-n} \exp\Big(\theta \cdot \sum_{i=1}^{n} t(x_i)\Big)}_{g(T \mid \theta)}\ \underbrace{\prod_{i=1}^{n} h(x_i)}_{h(\mathbf{x})}
+$$
+
+So $T(\mathbf{X}) = \sum_{i=1}^{n} t(X_i)$ is sufficient. That's why $t(x)$ is called the sufficient statistic.
+
+#### Minimal sufficient statistics
+
+The whole sample is always sufficient, so that alone doesn't help much. What we want is the most compressed sufficient statistic. $T$ is **minimal sufficient** if it is a function of every other sufficient statistic. To check it in practice:
+
+$$
+\frac{f(\mathbf{x} \mid \theta)}{f(\mathbf{y} \mid \theta)} \text{ does not depend on } \theta \iff T(\mathbf{x}) = T(\mathbf{y})
+$$
+
+It means two datasets get the same summary only when their likelihoods have the same shape.
+
+### Ancillary statistics
+
+Contains zero information about the parameter: its distribution doesn't depend on $\theta$. E.g. in a location–scale family:
+
+$$
+A = \left(\frac{X_1 - \bar X}{S}, \ldots, \frac{X_n - \bar X}{S}\right)
+$$
+
+This measures the *shape* of the sample, removing location and scale.
+
+But careful, ancillary doesn't mean useless. For a sample from $\text{Uniform}(\theta, \theta + 1)$, the range $X_{(n)} - X_{(1)}$ is ancillary, but it tells you how precise you can be about $\theta$.
+
+### Completeness and Basu's theorem
+
+$T$ is **complete** if
+
+$$
+E_\theta\, g(T) = 0 \ \text{ for all } \theta \quad\Longrightarrow\quad P_\theta\big(g(T) = 0\big) = 1 \ \text{ for all } \theta
+$$
+
+There is no function of $T$ (apart from the trivial 0) that averages 0 for every $\theta$, so $T$ doesn't carry any useless extra part. In exponential families (when the parameter space contains an open set), $\sum_i t(X_i)$ is complete.
+
+**Basu's theorem:** if $T$ is complete and minimal sufficient, it is independent of every ancillary statistic.
+
+Why is this useful? For a normal sample (taking $\sigma^2$ as fixed), $\bar X$ is complete sufficient for $\mu$ and $S^2$ is ancillary for $\mu$. So $\bar X$ and $S^2$ are independent, which is what makes the t-distribution work in chapter 5, and you get it without computing any joint distribution.
+
+### Likelihood function
+
+$$
+L(\theta \mid \mathbf{x}) = f(\mathbf{x} \mid \theta)
+$$
+
+Information that we get about the parameter based on fixed data. Basically it's the PDF viewed as a function of the parameter instead of the data.
+
+E.g. exponential:
+
+$$
+f(x \mid \lambda) = \lambda e^{-\lambda x}
+$$
+
+$$
+L(\lambda \mid x_1, \ldots, x_n) = \prod_{i=1}^{n} \lambda e^{-\lambda x_i} = \lambda^n e^{-\lambda \sum_{i=1}^{n} x_i}
+$$
+
+Realize that it only depends on the data through $\sum x_i$, which is the sufficient statistic. So likelihood and sufficiency are the same idea seen from two sides.
+
+**Likelihood principle:** if two samples have proportional likelihoods,
+
+$$
+L(\theta \mid \mathbf{x}) = C(\mathbf{x}, \mathbf{y})\, L(\theta \mid \mathbf{y}) \quad \text{for all } \theta
+$$
+
+then they should give us the same conclusions about $\theta$. Only the shape of the likelihood matters, not the scale.
+
+**Equivariance principle:** if you change the units (let's say from °C to °F), the estimate should change in the same way, it shouldn't change its meaning.
+
+---
+
+**Builds on:** ch. 3 (exponential families), ch. 5 (random samples) · **Used in:** ch. 7 (MLE, Rao–Blackwell), ch. 8 (LRTs only depend on the data through sufficient statistics)
+
+*Next: now we know which part of the data matters, but how do we turn it into one number for $\theta$?*
+
+---
+
+## 7. Point Estimation
+
+*Main question: how do we turn the data into a single number for $\theta$, and how do we know if that number is any good?*
+
+A **point estimator** is any function $W(\mathbf{X})$ of the sample that we use to guess $\theta$. For example, the sample mean is a natural candidate for a point estimator of the population mean. The chapter has two halves: methods to find estimators, and methods to evaluate them.
+
+### Finding estimators
+
+#### Method of moments
+
+Equate the first $k$ sample moments to the population moments, and solve for the parameters:
+
+$$
+m_j = \frac{1}{n}\sum_{i=1}^{n} X_i^j \ \ \overset{\text{set}}{=}\ \ \mu_j' = E X^j, \qquad j = 1, \ldots, k
+$$
+
+E.g. for a normal sample this gives $\hat\mu = \bar X$ and $\hat\sigma^2 = \frac{1}{n}\sum (X_i - \bar X)^2$. It's easy, but not always the best estimator.
+
+#### Maximum likelihood estimator (MLE)
+
+For an iid sample, the likelihood function is
+
+$$
+L(\theta \mid \mathbf{x}) = \prod_{i=1}^{n} f(x_i \mid \theta)
+$$
+
+It frames estimation as an optimization problem: find the $\theta$ that makes our dataset most probable. What it really does is maximize the log, which turns the product into a sum and behaves better. Log is monotonic, so the best $\theta$ for the log is also the best $\theta$ for the non-log version:
+
+$$
+\hat\theta = \arg\max_\theta \log L(\theta \mid \mathbf{x})
+$$
+
+E.g. for the exponential sample from chapter 6, with rate $\lambda$, the log-likelihood is $\log L = n \log\lambda - \lambda \sum x_i$. Setting the derivative to zero, $n / \lambda - \sum x_i = 0$, so $\hat\lambda = 1 / \bar x$.
+
+**Invariance:** if $\hat\theta$ is the MLE of $\theta$, then $\tau(\hat\theta)$ is the MLE of $\tau(\theta)$. E.g. the MLE of the mean waiting time $1 / \lambda$ is just $\bar x$.
+
+#### Bayes estimators
+
+In classical statistics $\theta$ is fixed; in Bayesian statistics $\theta$ has a distribution. Initially we assume what we guess the distribution of the parameter to be, the **prior** $\pi(\theta)$. Then we update it with the sample, using Bayes' rule (chapter 2), and get the **posterior**:
+
+$$
+\pi(\theta \mid \mathbf{x}) = \frac{f(\mathbf{x} \mid \theta)\,\pi(\theta)}{m(\mathbf{x})}, \qquad m(\mathbf{x}) = \int f(\mathbf{x} \mid \theta)\,\pi(\theta)\,d\theta
+$$
+
+where $f(\mathbf{x} \mid \theta)$ is the sampling distribution and $m(\mathbf{x})$ the marginal distribution of the data. A common point estimate is the posterior mean.
+
+E.g. $Y \sim \text{Binomial}(n, p)$ with a $\text{Beta}(\alpha, \beta)$ prior on $p$. The posterior is $\text{Beta}(y + \alpha,\ n - y + \beta)$, and its mean is
+
+$$
+\hat p_B = \frac{y + \alpha}{\alpha + \beta + n} = \frac{n}{\alpha + \beta + n} \cdot \frac{y}{n} \;+\; \frac{\alpha + \beta}{\alpha + \beta + n} \cdot \frac{\alpha}{\alpha + \beta}
+$$
+
+a weighted average between the sample proportion and the prior mean. The more data you have, the more weight goes to the data. When the posterior is in the same family as the prior (beta in, beta out), the prior is called **conjugate**.
+
+### Evaluating estimators
+
+#### Mean squared error
+
+$$
+\operatorname{MSE}(W) = E_\theta (W - \theta)^2 = \operatorname{Var}_\theta W + \big(\operatorname{Bias}_\theta W\big)^2, \qquad \operatorname{Bias}_\theta W = E_\theta W - \theta
+$$
+
+It's a trade-off between variance and bias, and unbiased isn't always better. For a normal sample, $S^2$ is unbiased for $\sigma^2$, but the MLE $\hat\sigma^2 = \frac{n-1}{n} S^2$ is biased and still has a smaller MSE.
+
+#### Best unbiased estimators
+
+If we restrict ourselves to unbiased estimators, the best one is the one with the smallest variance for every $\theta$: the **UMVUE** (uniform minimum variance unbiased estimator). There are three tools to find it.
+
+**Cramér–Rao lower bound.** Under regularity conditions, any unbiased estimator $W$ of $\theta$ satisfies
+
+$$
+\operatorname{Var}_\theta W \ge \frac{1}{I_n(\theta)}, \qquad I_n(\theta) = n\, E_\theta\left[\left(\frac{\partial}{\partial\theta}\log f(X \mid \theta)\right)^2\right] = -n\, E_\theta\left[\frac{\partial^2}{\partial\theta^2}\log f(X \mid \theta)\right]
+$$
+
+$I_n(\theta)$ is the **Fisher information**: how sharply the log-likelihood peaks around the true $\theta$. More information means a lower floor for the variance, and if an unbiased estimator reaches the floor, it's the best. The regularity conditions basically ask that the support doesn't depend on $\theta$, so $\text{Uniform}(0, \theta)$ breaks them.
+
+**Rao–Blackwell.** If $W$ is unbiased for $\theta$ and $T$ is sufficient, then $\phi(T) = E(W \mid T)$ is also unbiased, and
+
+$$
+\operatorname{Var}_\theta\, \phi(T) \le \operatorname{Var}_\theta W
+$$
+
+Basically, conditioning on a sufficient statistic only removes noise. It comes straight from the two identities of chapter 4: $E[E(W \mid T)] = E W$, and the variance split. Sufficiency is what makes $\phi(T)$ not depend on $\theta$, so it's an actual estimator.
+
+**Lehmann–Scheffé.** If $T$ is complete and sufficient, an unbiased estimator that is a function of $T$ is the unique UMVUE. So the recipe is: find a complete sufficient statistic (chapter 6), then find a function of it that is unbiased. E.g. for a Poisson sample, $\sum X_i$ is complete sufficient and $\bar X$ is unbiased, so $\bar X$ is the UMVUE of $\lambda$.
+
+#### Loss function optimality
+
+More generally, choose a **loss** $L(\theta, a)$, the price of guessing $a$ when the truth is $\theta$, and compare estimators by their **risk**:
+
+$$
+R(\theta, \delta) = E_\theta\, L\big(\theta, \delta(\mathbf{X})\big)
+$$
+
+With squared error loss, $(a - \theta)^2$, the risk is the MSE. The **Bayes estimator** minimizes the risk averaged over the prior, and for squared error loss it's the posterior mean.
+
+---
+
+**Builds on:** ch. 2 (Bayes' rule), ch. 4 (conditional expectation), ch. 6 (likelihood, sufficiency, completeness) · **Used in:** ch. 8 (LRTs are built from MLEs), ch. 9 (Bayesian intervals), ch. 10 (large-sample behavior of the MLE)
+
+*Next: sometimes we don't need a number, we need a decision. Is $\theta$ in some region or not?*
